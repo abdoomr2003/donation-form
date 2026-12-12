@@ -144,11 +144,11 @@
           <p class="err">اكتب اسمك</p>
         </div>
 
-        <div class="field" id="f-phone">
-          <label for="phone">رقم الموبايل</label>
-          <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="20" dir="ltr" style="text-align:right">
-          <p class="hintline">الرقم اللي حوّلت منه، 11 رقم</p>
-          <p class="err">رقم الموبايل مش مظبوط. اكتبه كده: 01xxxxxxxxx</p>
+        <div class="field" id="f-donor">
+          <label for="donor">رقم الموبايل أو يوزر الإنستاباي</label>
+          <input id="donor" name="donor" type="text" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="01xxxxxxxxx أو اسم اليوزر" maxlength="60" dir="ltr" style="text-align:right">
+          <p class="hintline">اكتب رقم موبايلك (11 رقم) أو يوزر الإنستاباي من غير @</p>
+          <p class="err" id="err-donor">اكتب رقم موبايل صح (01xxxxxxxxx) أو يوزر الإنستاباي</p>
         </div>
 
         <div class="field" id="f-amount">
@@ -162,13 +162,6 @@
           <label for="transfer_date">تاريخ التحويل</label>
           <input id="transfer_date" name="transfer_date" type="date">
           <p class="err">اختار تاريخ التحويل</p>
-        </div>
-
-        <div class="field" id="f-instapay">
-          <label for="instapay">يوزر الإنستاباي اللي حوّلت منه</label>
-          <input id="instapay" name="instapay" type="text" autocapitalize="none" spellcheck="false" placeholder="مثال: abdoomer" maxlength="60" dir="ltr" style="text-align:right">
-          <p class="hintline">من غير @</p>
-          <p class="err">اكتب يوزر الإنستاباي</p>
         </div>
 
         <div class="field" id="f-notes">
@@ -202,7 +195,7 @@
 <script>
 /* ====== إعدادات الفورم ====== */
 /* 1) حط رابط الـ Web app بتاع Apps Script هنا بين علامتي التنصيص */
-var ENDPOINT = "https://script.google.com/macros/s/AKfycbyjjZo8dcHxSo9kzFTdRSSuwRBxRK-esUFAmopXQ0Rvovl-GrtDnSI4-QL751LQvAo3/exec";
+var ENDPOINT = "https://script.google.com/macros/s/AKfycbxXxfgL5ZTlbfHzUY-gtIUWF_vMj8narHLVKSAmjNUp8B9yaUhjjsa2jwD-0o7yJhx2/exec";
 /* 2) نفس الكلمة السرية اللي في كود Apps Script */
 var FORM_TOKEN = "abdo-donations-2026-7f3k9q";
 
@@ -218,12 +211,13 @@ var FORM_TOKEN = "abdo-donations-2026-7f3k9q";
 
   var fields = {
     name: document.getElementById("f-name"),
-    phone: document.getElementById("f-phone"),
+    donor: document.getElementById("f-donor"),
     amount: document.getElementById("f-amount"),
     transfer_date: document.getElementById("f-date"),
-    instapay: document.getElementById("f-instapay"),
     notes: document.getElementById("f-notes")
   };
+
+  var errDonor = document.getElementById("err-donor");
 
   var dateInput = document.getElementById("transfer_date");
   var today = new Date();
@@ -251,25 +245,39 @@ var FORM_TOKEN = "abdo-donations-2026-7f3k9q";
   }
 
   function validate() {
+    var rawDonor = document.getElementById("donor").value.trim();
     var v = {
       name: document.getElementById("name").value.trim(),
-      phone: normPhone(document.getElementById("phone").value),
+      phone: "",
+      instapay: "",
       amount: normAmount(document.getElementById("amount").value),
       transfer_date: dateInput.value,
-      instapay: normUser(document.getElementById("instapay").value),
       notes: document.getElementById("notes").value.trim()
     };
     var bad = false;
     var okName = v.name.length >= 2;
     mark("name", !okName); if (!okName) bad = true;
-    var okPhone = /^01[0125]\d{8}$/.test(v.phone);
-    mark("phone", !okPhone); if (!okPhone) bad = true;
+
+    /* خانة واحدة بس: لو كل اللي فيها أرقام يبقى رقم موبايل، وغير كده يبقى يوزر إنستاباي */
+    var okDonor = false;
+    var onlyDigits = /^[+\d\s]+$/.test(rawDonor) && /\d/.test(rawDonor);
+    if (!rawDonor) {
+      errDonor.textContent = "اكتب رقم الموبايل أو يوزر الإنستاباي";
+    } else if (onlyDigits) {
+      v.phone = normPhone(rawDonor);
+      okDonor = /^01[0125]\d{8}$/.test(v.phone);
+      if (!okDonor) errDonor.textContent = "الرقم مش مظبوط. اكتبه كده: 01xxxxxxxxx، أو اكتب يوزر الإنستاباي";
+    } else {
+      v.instapay = normUser(rawDonor);
+      okDonor = v.instapay.length >= 2 && v.instapay.length <= 60 && !/[\s]/.test(rawDonor) && /^[A-Za-z0-9._\-]+$/.test(v.instapay);
+      if (!okDonor) errDonor.textContent = "اليوزر مش مظبوط. حروف وأرقام بس، من غير مسافات ومن غير @";
+    }
+    mark("donor", !okDonor); if (!okDonor) bad = true;
+
     var okAmount = v.amount > 0;
     mark("amount", !okAmount); if (!okAmount) bad = true;
     var okDate = /^\d{4}-\d{2}-\d{2}$/.test(v.transfer_date) && v.transfer_date <= iso;
     mark("transfer_date", !okDate); if (!okDate) bad = true;
-    var okUser = v.instapay.length >= 2;
-    mark("instapay", !okUser); if (!okUser) bad = true;
     return bad ? null : v;
   }
 
@@ -283,9 +291,10 @@ var FORM_TOKEN = "abdo-donations-2026-7f3k9q";
     var rows = [
       ["الاسم", v.name],
       ["المبلغ", v.amount + " جنيه"],
-      ["تاريخ التحويل", v.transfer_date],
-      ["يوزر الإنستاباي", v.instapay]
+      ["تاريخ التحويل", v.transfer_date]
     ];
+    if (v.phone) rows.push(["رقم الموبايل", v.phone]);
+    if (v.instapay) rows.push(["يوزر الإنستاباي", v.instapay]);
     rows.forEach(function (r) {
       var div = document.createElement("div");
       var a = document.createElement("span");
@@ -321,7 +330,7 @@ var FORM_TOKEN = "abdo-donations-2026-7f3k9q";
     payload.set("token", FORM_TOKEN);
     payload.set("name", v.name);
     /* الفاصلة العليا دي بتخلي جوجل شيتس يخزن الرقم كنص، فالصفر اللي في أول الرقم مبيضيعش */
-    payload.set("phone", "'" + v.phone);
+    payload.set("phone", v.phone ? "'" + v.phone : "");
     payload.set("amount", String(v.amount));
     payload.set("transfer_date", v.transfer_date);
     payload.set("instapay", v.instapay);
