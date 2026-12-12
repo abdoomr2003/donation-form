@@ -145,10 +145,10 @@
         </div>
 
         <div class="field" id="f-phone">
-          <label for="phone">رقم الموبايل</label>
+          <label for="phone">رقم الموبايل <span class="opt">(أو يوزر الإنستاباي)</span></label>
           <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="20" dir="ltr" style="text-align:right">
-          <p class="hintline">الرقم اللي حوّلت منه، 11 رقم</p>
-          <p class="err">رقم الموبايل مش مظبوط. اكتبه كده: 01xxxxxxxxx</p>
+          <p class="hintline">الرقم اللي حوّلت منه، 11 رقم. اكتب رقم أو يوزر إنستاباي، واحد منهم كفاية.</p>
+          <p class="err" id="err-phone">رقم الموبايل مش مظبوط. اكتبه كده: 01xxxxxxxxx</p>
         </div>
 
         <div class="field" id="f-amount">
@@ -165,10 +165,10 @@
         </div>
 
         <div class="field" id="f-instapay">
-          <label for="instapay">يوزر الإنستاباي اللي حوّلت منه</label>
+          <label for="instapay">يوزر الإنستاباي اللي حوّلت منه <span class="opt">(أو رقم الموبايل)</span></label>
           <input id="instapay" name="instapay" type="text" autocapitalize="none" spellcheck="false" placeholder="مثال: abdoomer" maxlength="60" dir="ltr" style="text-align:right">
-          <p class="hintline">من غير @</p>
-          <p class="err">اكتب يوزر الإنستاباي</p>
+          <p class="hintline">من غير @. اكتب يوزر أو رقم موبايل، واحد منهم كفاية.</p>
+          <p class="err" id="err-instapay">اكتب يوزر الإنستاباي</p>
         </div>
 
         <div class="field" id="f-notes">
@@ -225,6 +225,9 @@ var FORM_TOKEN = "abdo-donations-2026-7f3k9q";
     notes: document.getElementById("f-notes")
   };
 
+  var errPhone = document.getElementById("err-phone");
+  var errInstapay = document.getElementById("err-instapay");
+
   var dateInput = document.getElementById("transfer_date");
   var today = new Date();
   var iso = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
@@ -251,9 +254,10 @@ var FORM_TOKEN = "abdo-donations-2026-7f3k9q";
   }
 
   function validate() {
+    var phoneRaw = document.getElementById("phone").value.trim();
     var v = {
       name: document.getElementById("name").value.trim(),
-      phone: normPhone(document.getElementById("phone").value),
+      phone: normPhone(phoneRaw),
       amount: normAmount(document.getElementById("amount").value),
       transfer_date: dateInput.value,
       instapay: normUser(document.getElementById("instapay").value),
@@ -262,14 +266,32 @@ var FORM_TOKEN = "abdo-donations-2026-7f3k9q";
     var bad = false;
     var okName = v.name.length >= 2;
     mark("name", !okName); if (!okName) bad = true;
-    var okPhone = /^01[0125]\d{8}$/.test(v.phone);
-    mark("phone", !okPhone); if (!okPhone) bad = true;
+
+    /* رقم الموبايل أو يوزر الإنستاباي: واحد منهم كفاية، بس لازم واحد على الأقل */
+    var phoneEntered = phoneRaw.length > 0;
+    var userEntered = document.getElementById("instapay").value.trim().length > 0;
+    var needOne = phoneEntered || userEntered;
+    var okPhone = phoneEntered ? /^01[0125]\d{8}$/.test(v.phone) : true;
+    var okUser = userEntered ? v.instapay.length >= 2 : true;
+
+    if (!okPhone) {
+      errPhone.textContent = "رقم الموبايل مش مظبوط. اكتبه كده: 01xxxxxxxxx";
+    } else if (!needOne) {
+      errPhone.textContent = "اكتب رقم الموبايل أو يوزر الإنستاباي";
+    }
+    mark("phone", !okPhone || !needOne); if (!okPhone || !needOne) bad = true;
+
+    if (!okUser) {
+      errInstapay.textContent = "يوزر الإنستاباي قصير أوي";
+    } else if (!needOne) {
+      errInstapay.textContent = "اكتب يوزر الإنستاباي أو رقم الموبايل";
+    }
+    mark("instapay", !okUser || !needOne); if (!okUser || !needOne) bad = true;
+
     var okAmount = v.amount > 0;
     mark("amount", !okAmount); if (!okAmount) bad = true;
     var okDate = /^\d{4}-\d{2}-\d{2}$/.test(v.transfer_date) && v.transfer_date <= iso;
     mark("transfer_date", !okDate); if (!okDate) bad = true;
-    var okUser = v.instapay.length >= 2;
-    mark("instapay", !okUser); if (!okUser) bad = true;
     return bad ? null : v;
   }
 
@@ -283,9 +305,10 @@ var FORM_TOKEN = "abdo-donations-2026-7f3k9q";
     var rows = [
       ["الاسم", v.name],
       ["المبلغ", v.amount + " جنيه"],
-      ["تاريخ التحويل", v.transfer_date],
-      ["يوزر الإنستاباي", v.instapay]
+      ["تاريخ التحويل", v.transfer_date]
     ];
+    if (v.phone) rows.push(["رقم الموبايل", v.phone]);
+    if (v.instapay) rows.push(["يوزر الإنستاباي", v.instapay]);
     rows.forEach(function (r) {
       var div = document.createElement("div");
       var a = document.createElement("span");
@@ -321,7 +344,7 @@ var FORM_TOKEN = "abdo-donations-2026-7f3k9q";
     payload.set("token", FORM_TOKEN);
     payload.set("name", v.name);
     /* الفاصلة العليا دي بتخلي جوجل شيتس يخزن الرقم كنص، فالصفر اللي في أول الرقم مبيضيعش */
-    payload.set("phone", "'" + v.phone);
+    payload.set("phone", v.phone ? "'" + v.phone : "");
     payload.set("amount", String(v.amount));
     payload.set("transfer_date", v.transfer_date);
     payload.set("instapay", v.instapay);
