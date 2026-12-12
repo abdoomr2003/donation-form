@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f6f54">
+<title>تسجيل تبرع</title>
+<meta name="description" content="سجّل بيانات تبرعك: الاسم، رقم الموبايل، المبلغ، تاريخ التحويل ويوزر الإنستاباي.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f5f3ec;
+    --card:#ffffff;
+    --ink:#17231f;
+    --muted:#5f6f68;
+    --line:#e3ded1;
+    --green:#1f6f54;
+    --green-dark:#17553f;
+    --green-soft:#eaf2ee;
+    --red:#b3372c;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;
+    font-size:16px;
+    line-height:1.65;
+    -webkit-text-size-adjust:100%;
+    padding:20px 16px 40px;
+    display:flex;
+    justify-content:center;
+  }
+  .wrap{width:100%;max-width:560px}
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px 22px 28px;
+    box-shadow:0 1px 2px rgba(23,35,31,.04),0 10px 30px rgba(23,35,31,.05);
+  }
+  .eyebrow{
+    display:inline-block;
+    font-size:13px;
+    font-weight:600;
+    color:var(--green);
+    background:var(--green-soft);
+    border-radius:999px;
+    padding:4px 12px;
+    margin-bottom:14px;
+  }
+  h1{font-size:26px;line-height:1.35;margin:0 0 8px;font-weight:700;letter-spacing:-.2px}
+  .lead{margin:0 0 22px;color:var(--muted);font-size:15px}
+  .field{margin-bottom:16px}
+  label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+  .opt{font-weight:400;color:var(--muted);font-size:13px}
+  input,textarea{
+    width:100%;
+    font-family:inherit;
+    font-size:16px;
+    color:var(--ink);
+    background:#fcfbf7;
+    border:1px solid var(--line);
+    border-radius:11px;
+    padding:13px 14px;
+    outline:none;
+    transition:border-color .15s, box-shadow .15s, background .15s;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+  textarea{min-height:88px;resize:vertical}
+  input:focus,textarea:focus{
+    border-color:var(--green);
+    background:#fff;
+    box-shadow:0 0 0 3px rgba(31,111,84,.13);
+  }
+  input[type="date"]{min-height:50px;direction:ltr;text-align:right;padding-right:14px}
+  .hintline{font-size:12.5px;color:var(--muted);margin:6px 2px 0}
+  .err{display:none;font-size:13px;color:var(--red);margin:6px 2px 0}
+  .field.bad input,.field.bad textarea{border-color:var(--red);background:#fdf6f5}
+  .field.bad .err{display:block}
+  button{
+    width:100%;
+    font-family:inherit;
+    font-size:17px;
+    font-weight:700;
+    color:#fff;
+    background:var(--green);
+    border:0;
+    border-radius:12px;
+    padding:15px 18px;
+    margin-top:8px;
+    cursor:pointer;
+    transition:background .15s, transform .05s;
+  }
+  button:hover{background:var(--green-dark)}
+  button:active{transform:translateY(1px)}
+  button:disabled{background:#9db4ab;cursor:default}
+  .hp{position:absolute;right:-9999px;width:1px;height:1px;overflow:hidden}
+  .status{margin:14px 2px 0;font-size:14px;min-height:20px;color:var(--muted)}
+  .status.bad{color:var(--red)}
+  .done{text-align:center;padding:10px 4px 4px}
+  .tick{
+    width:58px;height:58px;border-radius:50%;background:var(--green-soft);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 16px;
+  }
+  .done h2{font-size:22px;margin:0 0 8px}
+  .done p{margin:0 0 6px;color:var(--muted);font-size:15px}
+  .summary{
+    margin:20px 0 22px;border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;text-align:right;background:#fcfbf7;
+  }
+  .summary div{display:flex;justify-content:space-between;gap:14px;padding:5px 0;font-size:14.5px}
+  .summary span:first-child{color:var(--muted)}
+  .summary span:last-child{font-weight:600}
+  .again{
+    background:#fff;color:var(--green);border:1px solid var(--green);
+    font-size:15px;padding:12px 18px;
+  }
+  .again:hover{background:var(--green-soft)}
+  footer{margin-top:18px;text-align:center;font-size:12.5px;color:var(--muted)}
+  @media (max-width:380px){
+    .card{padding:22px 16px 24px}
+    h1{font-size:23px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main class="card">
+    <div id="formView">
+      <span class="eyebrow">تبرعات الحالة</span>
+      <h1>سجّل تبرعك</h1>
+      <p class="lead">اكتب بياناتك بعد ما تحوّل المبلغ على طول، عشان نقدر نطابق التحويل باسمك.</p>
+
+      <form id="donationForm" novalidate>
+        <div class="field" id="f-name">
+          <label for="name">الاسم</label>
+          <input id="name" name="name" type="text" autocomplete="name" placeholder="الاسم بالكامل" maxlength="80">
+          <p class="err">اكتب اسمك</p>
+        </div>
+
+        <div class="field" id="f-phone">
+          <label for="phone">رقم الموبايل</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="20" dir="ltr" style="text-align:right">
+          <p class="hintline">الرقم اللي حوّلت منه، 11 رقم</p>
+          <p class="err">رقم الموبايل مش مظبوط. اكتبه كده: 01xxxxxxxxx</p>
+        </div>
+
+        <div class="field" id="f-amount">
+          <label for="amount">المبلغ</label>
+          <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="مثال: 250" maxlength="12">
+          <p class="hintline">بالجنيه المصري</p>
+          <p class="err">اكتب المبلغ بالأرقام</p>
+        </div>
+
+        <div class="field" id="f-date">
+          <label for="transfer_date">تاريخ التحويل</label>
+          <input id="transfer_date" name="transfer_date" type="date">
+          <p class="err">اختار تاريخ التحويل</p>
+        </div>
+
+        <div class="field" id="f-instapay">
+          <label for="instapay">يوزر الإنستاباي اللي حوّلت منه</label>
+          <input id="instapay" name="instapay" type="text" autocapitalize="none" spellcheck="false" placeholder="مثال: abdoomer" maxlength="60" dir="ltr" style="text-align:right">
+          <p class="hintline">من غير @</p>
+          <p class="err">اكتب يوزر الإنستاباي</p>
+        </div>
+
+        <div class="field" id="f-notes">
+          <label for="notes">ملاحظات <span class="opt">(اختياري)</span></label>
+          <textarea id="notes" name="notes" maxlength="500" placeholder="أي حاجة تحب تقولها"></textarea>
+        </div>
+
+        <div class="hp" aria-hidden="true">
+          <label for="website">Website</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <button type="submit" id="submitBtn">تسجيل التبرع</button>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <section class="done" id="doneView" hidden>
+      <div class="tick" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1f6f54" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </div>
+      <h2>تم تسجيل تبرعك</h2>
+      <p>جزاك الله خيرًا، ربنا يجعله في ميزان حسناتك.</p>
+      <div class="summary" id="summary"></div>
+      <button type="button" class="again" id="againBtn">تسجيل تبرع تاني</button>
+    </section>
+  </main>
+  <footer>بياناتك بتوصل لصاحب الحالة بس، وبتتسجل عندنا عشان نطابق التحويل.</footer>
+</div>
+
+<script>
+/* ====== إعدادات الفورم ====== */
+/* 1) حط رابط الـ Web app بتاع Apps Script هنا بين علامتي التنصيص */
+var ENDPOINT = "https://script.google.com/macros/s/AKfycbyjjZo8dcHxSo9kzFTdRSSuwRBxRK-esUFAmopXQ0Rvovl-GrtDnSI4-QL751LQvAo3/exec";
+/* 2) نفس الكلمة السرية اللي في كود Apps Script */
+var FORM_TOKEN = "abdo-donations-2026-7f3k9q";
+
+(function () {
+  var form = document.getElementById("donationForm");
+  var btn = document.getElementById("submitBtn");
+  var statusEl = document.getElementById("status");
+  var formView = document.getElementById("formView");
+  var doneView = document.getElementById("doneView");
+  var summary = document.getElementById("summary");
+  var againBtn = document.getElementById("againBtn");
+  var sending = false;
+
+  var fields = {
+    name: document.getElementById("f-name"),
+    phone: document.getElementById("f-phone"),
+    amount: document.getElementById("f-amount"),
+    transfer_date: document.getElementById("f-date"),
+    instapay: document.getElementById("f-instapay"),
+    notes: document.getElementById("f-notes")
+  };
+
+  var dateInput = document.getElementById("transfer_date");
+  var today = new Date();
+  var iso = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+  dateInput.max = iso;
+
+  function normPhone(raw) {
+    var d = String(raw || "").replace(/[^\d+]/g, "");
+    d = d.replace(/^\+/, "");
+    if (d.indexOf("0020") === 0) d = d.slice(4);
+    if (d.length === 12 && d.indexOf("20") === 0) d = "0" + d.slice(2);
+    if (d.length === 10 && d.charAt(0) === "1") d = "0" + d;
+    return d;
+  }
+  function normAmount(raw) {
+    var s = String(raw || "").replace(/[^\d.]/g, "");
+    var n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+  function normUser(raw) {
+    return String(raw || "").trim().replace(/^@+/, "").replace(/\s+/g, "");
+  }
+  function mark(key, bad) {
+    fields[key].classList.toggle("bad", !!bad);
+  }
+
+  function validate() {
+    var v = {
+      name: document.getElementById("name").value.trim(),
+      phone: normPhone(document.getElementById("phone").value),
+      amount: normAmount(document.getElementById("amount").value),
+      transfer_date: dateInput.value,
+      instapay: normUser(document.getElementById("instapay").value),
+      notes: document.getElementById("notes").value.trim()
+    };
+    var bad = false;
+    var okName = v.name.length >= 2;
+    mark("name", !okName); if (!okName) bad = true;
+    var okPhone = /^01[0125]\d{8}$/.test(v.phone);
+    mark("phone", !okPhone); if (!okPhone) bad = true;
+    var okAmount = v.amount > 0;
+    mark("amount", !okAmount); if (!okAmount) bad = true;
+    var okDate = /^\d{4}-\d{2}-\d{2}$/.test(v.transfer_date) && v.transfer_date <= iso;
+    mark("transfer_date", !okDate); if (!okDate) bad = true;
+    var okUser = v.instapay.length >= 2;
+    mark("instapay", !okUser); if (!okUser) bad = true;
+    return bad ? null : v;
+  }
+
+  function setStatus(text, bad) {
+    statusEl.textContent = text || "";
+    statusEl.className = "status" + (bad ? " bad" : "");
+  }
+
+  function showDone(v) {
+    summary.innerHTML = "";
+    var rows = [
+      ["الاسم", v.name],
+      ["المبلغ", v.amount + " جنيه"],
+      ["تاريخ التحويل", v.transfer_date],
+      ["يوزر الإنستاباي", v.instapay]
+    ];
+    rows.forEach(function (r) {
+      var div = document.createElement("div");
+      var a = document.createElement("span");
+      var b = document.createElement("span");
+      a.textContent = r[0];
+      b.textContent = r[1];
+      div.appendChild(a);
+      div.appendChild(b);
+      summary.appendChild(div);
+    });
+    formView.hidden = true;
+    doneView.hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (sending) return;
+    setStatus("");
+    var v = validate();
+    if (!v) {
+      setStatus("راجع الخانات المعلّمة بالأحمر.", true);
+      var firstBad = form.querySelector(".field.bad input, .field.bad textarea");
+      if (firstBad) firstBad.focus();
+      return;
+    }
+    if (ENDPOINT.indexOf("PASTE_") === 0) {
+      setStatus("الفورم لسه مش متظبط: رابط Apps Script ناقص.", true);
+      return;
+    }
+
+    var payload = new URLSearchParams();
+    payload.set("token", FORM_TOKEN);
+    payload.set("name", v.name);
+    /* الفاصلة العليا دي بتخلي جوجل شيتس يخزن الرقم كنص، فالصفر اللي في أول الرقم مبيضيعش */
+    payload.set("phone", "'" + v.phone);
+    payload.set("amount", String(v.amount));
+    payload.set("transfer_date", v.transfer_date);
+    payload.set("instapay", v.instapay);
+    payload.set("notes", v.notes);
+    payload.set("website", document.getElementById("website").value);
+
+    sending = true;
+    btn.disabled = true;
+    btn.textContent = "بنسجل...";
+    setStatus("ثانية واحدة...");
+
+    fetch(ENDPOINT, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+      body: payload.toString()
+    }).then(function () {
+      sending = false;
+      btn.disabled = false;
+      btn.textContent = "تسجيل التبرع";
+      setStatus("");
+      showDone(v);
+    }).catch(function () {
+      sending = false;
+      btn.disabled = false;
+      btn.textContent = "تسجيل التبرع";
+      setStatus("مش عارفين نوصل للسيرفر. اتأكد من النت وجرب تاني.", true);
+    });
+  });
+
+  againBtn.addEventListener("click", function () {
+    form.reset();
+    Object.keys(fields).forEach(function (k) { fields[k].classList.remove("bad"); });
+    setStatus("");
+    doneView.hidden = true;
+    formView.hidden = false;
+    document.getElementById("name").focus();
+  });
+})();
+</script>
+</body>
+</html>
